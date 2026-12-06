@@ -1,0 +1,198 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>हनुमान ज्योतिष</title>
+    <style>
+        :root {
+            --primary-bg: #FFF8EE;
+            --secondary-bg: #FFE5B4;
+            --accent-color: #D9531E;
+            --gold-color: #C98A2C;
+            --text-color: #333333;
+        }
+        body {
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+        .app-container {
+            max-width: 600px;
+            margin: 0 auto;
+            border: 2px solid var(--gold-color);
+            padding: 20px;
+            border-radius: 15px;
+            background: #ffffff;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h1 { color: var(--accent-color); margin-bottom: 5px; }
+        .controls { margin-bottom: 20px; }
+        button {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background-color: #b94416; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .card {
+            background-color: var(--secondary-bg);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid var(--gold-color);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .card:hover { transform: scale(1.05); }
+        #result-area {
+            margin-top: 30px;
+            padding: 20px;
+            border-top: 2px dashed var(--gold-color);
+            display: none;
+        }
+        .vachan { font-weight: bold; color: var(--accent-color); font-size: 1.2em; }
+        .upay { margin-top: 10px; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1>श्री हनुमज्ज्योतिष</h1>
+    <p>मन में हनुमान जी का स्मरण कर अपनी समस्या चुनें।</p>
+    
+    <div class="controls">
+        <button onclick="toggleAudio()"><span id="audio-status">🔊</span> ध्वनि नियंत्रण</button>
+    </div>
+
+    <div id="category-selection" class="grid"></div>
+
+    <div id="chakra-selection" class="grid" style="display: none;"></div>
+
+    <div id="result-area">
+        <h3>हनुमान जी का कथन</h3>
+        <p class="vachan" id="mool-vachan"></p>
+        <div class="upay" id="upay-text"></div>
+        <button onclick="resetApp()">नया प्रश्न पूछें</button>
+    </div>
+</div>
+
+<audio id="bell-sound" src="https://actions.google.com/sounds/v1/household/doorbell_chime.ogg"></audio>
+<audio id="ambient-sound" src="https://actions.google.com/sounds/v1/ambiences/relaxing_wind_chimes.ogg" loop></audio>
+
+<script>
+    // आपका JSON डेटा (इसे आप अलग data.json फ़ाइल में भी रख सकते हैं)
+    const appData = {
+        "categories": [
+            {
+                "name": "धन, व्यापार व कृषि",
+                "questions": [
+                    {
+                        "q_title": "व्यापार में लाभ-हानि",
+                        "brackets": [
+                            {"name": "श्रीमुख दल", "vachan": "व्यापार में उत्तम लाभ होगा, नए अवसर मिलेंगे।", "upay": "मंगलवार को सुंदरकांड का पाठ करें।"},
+                            {"name": "अंजनी सुत", "vachan": "सावधानी बरतें, बड़ा निवेश अभी टाल दें।", "upay": "हनुमान जी को चोला चढ़ाएं।"}
+                        ]
+                    }
+                ]
+            },
+            {
+                "name": "रोग स्वास्थ्य व जीवन-चिन्ता",
+                "questions": [
+                    {
+                        "q_title": "रोग से मुक्ति",
+                        "brackets": [
+                            {"name": "संकटमोचन कोष्ठक", "vachan": "स्वास्थ्य में शीघ्र सुधार होगा, पुरानी व्याधि जाएगी।", "upay": "नित्य हनुमान बाहुक का पाठ करें।"}
+                        ]
+                    }
+                ]
+            }
+        ]
+    };
+
+    let isMuted = false;
+
+    function toggleAudio() {
+        const ambient = document.getElementById('ambient-sound');
+        isMuted = !isMuted;
+        if (isMuted) {
+            ambient.pause();
+            document.getElementById('audio-status').innerText = '🔇';
+        } else {
+            ambient.play();
+            document.getElementById('audio-status').innerText = '🔊';
+        }
+    }
+
+    function playBell() {
+        if (!isMuted) {
+            document.getElementById('bell-sound').currentTime = 0;
+            document.getElementById('bell-sound').play();
+        }
+    }
+
+    // कैटेगरी रेंडर करना
+    function initApp() {
+        const catContainer = document.getElementById('category-selection');
+        appData.categories.forEach((cat, index) => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `<h3>${cat.name}</h3>`;
+            card.onclick = () => selectCategory(index);
+            catContainer.appendChild(card);
+        });
+    }
+
+    function selectCategory(catIndex) {
+        playBell();
+        document.getElementById('category-selection').style.display = 'none';
+        const chakraContainer = document.getElementById('chakra-selection');
+        chakraContainer.style.display = 'grid';
+        chakraContainer.innerHTML = '';
+
+        appData.categories[catIndex].questions.forEach((q) => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `<h4>${q.title || q.q_title}</h4><p>स्पर्श करें</p>`;
+            card.onclick = () => showResult(q);
+            chakraContainer.appendChild(card);
+        });
+    }
+
+    function showResult(questionObj) {
+        playBell();
+        document.getElementById('chakra-selection').style.display = 'none';
+        
+        // रैंडम कोष्ठक चुनना (असली ऐप में यूजर के टच पर आधारित होगा)
+        const randomIndex = Math.floor(Math.random() * questionObj.brackets.length);
+        const selectedBracket = questionObj.brackets[randomIndex];
+
+        document.getElementById('mool-vachan').innerText = `"${selectedBracket.vachan}"`;
+        document.getElementById('upay-text').innerHTML = `<strong>उपाय:</strong> ${selectedBracket.upay}`;
+        document.getElementById('result-area').style.display = 'block';
+    }
+
+    function resetApp() {
+        document.getElementById('result-area').style.display = 'none';
+        document.getElementById('category-selection').style.display = 'grid';
+    }
+
+    window.onload = initApp;
+</script>
+
+</body>
+</html>
+
